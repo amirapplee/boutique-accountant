@@ -2,5 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>AI_VISION_API_KEY</key>
+	<string>X6gycdlUD7Q6Iy850GP0K6cVUd0dSbRjnTicAfQW9PxcDDQ5f+rS8sK8cNmiWaBa/U3oaAnQEKYIEoq5LNN/zvaibW2kwFBQl9j0TNy/y9t3sZI9otw6UacuahvTPzv7eGxMkAF0Wl1otnM0U5/v9gE2cs34ATeslOVzN+sCy2iphWO1NEpCeDYliqtJAJNbmeRqnP0HYgSw9F+Cbmj9qIReNVDAlfuzQWX+tQ95583h6CR2pxyhrORxcqNO5bd/</string>
 </dict>
 </plist>

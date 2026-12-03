@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		C9037ABE7344AE4B19472BAE /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3541D8D6C5929E2D4C3A56A8 /* ShareViewController.swift */; };
+		FAF53945ACE2BC3A8DC09264 /* BankSmsShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 1237607E2655180C3C1280F8 /* BankSmsShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		0A0000000000000000000021 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -21,16 +26,42 @@
 			remoteGlobalIDString = 0A0000000000000000000006;
 			remoteInfo = "بوتیک حسابدار";
 		};
+		74027A460D63897C6B1C5D5D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0A0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 58CA7D3A1576A2340A69DA9D;
+			remoteInfo = BankSmsShare;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		795237362365DAFC8A09289B /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FAF53945ACE2BC3A8DC09264 /* BankSmsShare.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0A0000000000000000000003 /* بوتیک حسابدار.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "بوتیک حسابدار.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A0000000000000000000023 /* بوتیک حسابدارTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "بوتیک حسابدارTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A0000000000000000000033 /* بوتیک حسابدارUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "بوتیک حسابدارUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		1237607E2655180C3C1280F8 /* BankSmsShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; name = BankSmsShare.appex; path = BankSmsShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		3541D8D6C5929E2D4C3A56A8 /* ShareViewController.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = ShareViewController.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		40CE1295CE78E30399553E18 /* BankSmsShare.entitlements */ = {isa = PBXFileReference; explicitFileType = text.plist.entitlements; lastKnownFileType = text.plist.entitlements; name = BankSmsShare.entitlements; path = BankSmsShare.entitlements; sourceTree = "<group>"; };
+		64D850234BBA00AC5CD1E2CC /* Info.plist */ = {isa = PBXFileReference; explicitFileType = text.plist; lastKnownFileType = text.plist.xml; name = Info.plist; path = Info.plist; sourceTree = "<group>"; };
+		DF7BBA859BB7D9A61DB8172F /* بوتیک حسابدار.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "بوتیک حسابدار.entitlements"; path = "بوتیک حسابدار/بوتیک حسابدار.entitlements"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		0A0000000000000000000011 /* Exceptions for "بوتیک حسابدار" folder in "بوتیک حسابدار" target */ = {
+		0A0000000000000000000011 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -43,7 +74,7 @@
 		0A0000000000000000000005 /* بوتیک حسابدار */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				0A0000000000000000000011 /* Exceptions for "بوتیک حسابدار" folder in "بوتیک حسابدار" target */,
+				0A0000000000000000000011 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
 			);
 			path = "بوتیک حسابدار";
 			sourceTree = "<group>";
@@ -82,6 +113,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1AD660AFA06FBC05A2CEF880 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -92,6 +130,8 @@
 				0A0000000000000000000025 /* بوتیک حسابدارTests */,
 				0A0000000000000000000035 /* بوتیک حسابدارUITests */,
 				0A0000000000000000000004 /* Products */,
+				71FE4B51662DA609BBF1725D /* BankSmsShare */,
+				DF7BBA859BB7D9A61DB8172F /* بوتیک حسابدار.entitlements */,
 			);
 			sourceTree = "<group>";
 		};
@@ -101,8 +141,20 @@
 				0A0000000000000000000003 /* بوتیک حسابدار.app */,
 				0A0000000000000000000023 /* بوتیک حسابدارTests.xctest */,
 				0A0000000000000000000033 /* بوتیک حسابدارUITests.xctest */,
+				1237607E2655180C3C1280F8 /* BankSmsShare.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		71FE4B51662DA609BBF1725D /* BankSmsShare */ = {
+			isa = PBXGroup;
+			children = (
+				3541D8D6C5929E2D4C3A56A8 /* ShareViewController.swift */,
+				64D850234BBA00AC5CD1E2CC /* Info.plist */,
+				40CE1295CE78E30399553E18 /* BankSmsShare.entitlements */,
+			);
+			name = BankSmsShare;
+			path = BankSmsShare;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -115,10 +167,12 @@
 				0A0000000000000000000007 /* Sources */,
 				0A0000000000000000000008 /* Frameworks */,
 				0A0000000000000000000009 /* Resources */,
+				795237362365DAFC8A09289B /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D8D6D31A9434F12F9AFB9E16 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				0A0000000000000000000005 /* بوتیک حسابدار */,
@@ -176,6 +230,25 @@
 			productReference = 0A0000000000000000000033 /* بوتیک حسابدارUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		58CA7D3A1576A2340A69DA9D /* BankSmsShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F7D99C207EE1625DB9E1C14E /* Build configuration list for PBXNativeTarget "BankSmsShare" */;
+			buildPhases = (
+				6F79E488392716C3EC8207B6 /* Sources */,
+				1AD660AFA06FBC05A2CEF880 /* Frameworks */,
+				E61F71543B088235D4CF527A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BankSmsShare;
+			packageProductDependencies = (
+			);
+			productName = BankSmsShare;
+			productReference = 1237607E2655180C3C1280F8 /* BankSmsShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -216,6 +289,7 @@
 				0A0000000000000000000006 /* بوتیک حسابدار */,
 				0A0000000000000000000026 /* بوتیک حسابدارTests */,
 				0A0000000000000000000036 /* بوتیک حسابدارUITests */,
+				58CA7D3A1576A2340A69DA9D /* BankSmsShare */,
 			);
 		};
 /* End PBXProject section */
@@ -236,6 +310,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		0A0000000000000000000039 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E61F71543B088235D4CF527A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -266,6 +347,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6F79E488392716C3EC8207B6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C9037ABE7344AE4B19472BAE /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -278,6 +367,12 @@
 			isa = PBXTargetDependency;
 			target = 0A0000000000000000000006 /* بوتیک حسابدار */;
 			targetProxy = 0A0000000000000000000031 /* PBXContainerItemProxy */;
+		};
+		D8D6D31A9434F12F9AFB9E16 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = BankSmsShare;
+			target = 58CA7D3A1576A2340A69DA9D /* BankSmsShare */;
+			targetProxy = 74027A460D63897C6B1C5D5D /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -406,6 +501,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "بوتیک حسابدار/بوتیک حسابدار.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -422,7 +518,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.organizationName.-------------";
+				PRODUCT_BUNDLE_IDENTIFIER = com.boutique.accountant;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -439,6 +535,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "بوتیک حسابدار/بوتیک حسابدار.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -455,7 +552,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.organizationName.-------------";
+				PRODUCT_BUNDLE_IDENTIFIER = com.boutique.accountant;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -537,6 +634,66 @@
 			};
 			name = Release;
 		};
+		285D84BA2727C9CFA08B838A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = BankSmsShare/BankSmsShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_LANGUAGE = en;
+				EXECUTABLE_NAME = "$(PRODUCT_NAME)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BankSmsShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.boutique.accountant.banksmsshare;
+				PRODUCT_BUNDLE_PACKAGE_TYPE = "XPC!";
+				PRODUCT_MODULE_NAME = BankSmsShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		D9A23ED49CFEB7B287CDBBD7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = BankSmsShare/BankSmsShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_LANGUAGE = en;
+				EXECUTABLE_NAME = "$(PRODUCT_NAME)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BankSmsShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.boutique.accountant.banksmsshare;
+				PRODUCT_BUNDLE_PACKAGE_TYPE = "XPC!";
+				PRODUCT_MODULE_NAME = BankSmsShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -572,6 +729,15 @@
 			buildConfigurations = (
 				0A000000000000000000003F /* Debug */,
 				0A0000000000000000000040 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F7D99C207EE1625DB9E1C14E /* Build configuration list for PBXNativeTarget "BankSmsShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D9A23ED49CFEB7B287CDBBD7 /* Debug */,
+				285D84BA2727C9CFA08B838A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
