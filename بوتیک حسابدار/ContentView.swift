@@ -47,7 +47,7 @@ struct ContentView: View {
             case .reports:
                 ReportsView()
             case .more:
-                CustomersView()
+                SettingsView()
             }
 
             tabBar

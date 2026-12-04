@@ -7,7 +7,17 @@ import Foundation
 import UserNotifications
 
 enum CheckReminder {
-    /// نوتیفیکیشن محلی سه روز قبل از سررسید هر چک پاس‌نشده
+    /// تعداد روز قبل از سررسید که یادآوری ارسال می‌شود (قابل تنظیم در تنظیمات)
+    static var daysBefore: Int {
+        let stored = UserDefaults.standard.integer(forKey: "checkReminderDays")
+        return stored == 0 ? 3 : stored
+    }
+
+    static func clearAll() {
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+    }
+
+    /// نوتیفیکیشن محلی چند روز قبل از سررسید هر چک پاس‌نشده
     static func rescheduleAll(checks: [Check]) async {
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
@@ -18,7 +28,7 @@ enum CheckReminder {
         for check in checks where !check.isPaid {
             guard let days = check.daysRemaining, days >= 0 else { continue }
 
-            var target = Calendar.current.date(byAdding: .day, value: -3, to: check.dueDate) ?? check.dueDate
+            var target = Calendar.current.date(byAdding: .day, value: -daysBefore, to: check.dueDate) ?? check.dueDate
             if target < Date.now {
                 // چک نزدیک سررسید است: یادآوری فردا صبح
                 target = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: .now)) ?? target
