@@ -21,6 +21,8 @@ struct ReportsView: View {
     private var products: [Product]
 
     @State private var monthOffset = 0
+    @State private var shareURL: URL?
+    @State private var showShare = false
 
     // MARK: - مرزهای ماه شمسی
 
@@ -160,12 +162,18 @@ struct ReportsView: View {
                     monthPicker
                     summaryCards
                     performancePill
+                    exportButton
                     chartCard
                     expenseCard
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 .padding(.bottom, 130)
+            }
+        }
+        .sheet(isPresented: $showShare) {
+            if let shareURL {
+                ActivityShareView(url: shareURL)
             }
         }
     }
@@ -270,6 +278,36 @@ struct ReportsView: View {
             Capsule().fill(Color.white)
                 .shadow(color: Color(white: 0.7).opacity(0.15), radius: 7, y: 3)
         )
+    }
+
+    private var exportButton: some View {
+        Button {
+            exportPdf()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 14, weight: .semibold))
+                Text("خروجی PDF و چاپ")
+                    .font(.system(size: 14, weight: .bold))
+            }
+            .foregroundStyle(Color.rose)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 13)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color.white)
+                    .shadow(color: Color(white: 0.7).opacity(0.15), radius: 7, y: 3)
+            )
+        }
+    }
+
+    private func exportPdf() {
+        let n = ReportPDF.numbers(monthOffset: monthOffset, transactions: transactions, products: products)
+        guard let url = ReportPDF.generate(n: n) else {
+            return
+        }
+        shareURL = url
+        showShare = true
     }
 
     private var chartCard: some View {
