@@ -11,6 +11,7 @@ final class Customer {
     var name: String
     var phone: String
     var dateAdded: Date
+    var customerId = UUID()
     @Relationship(deleteRule: .cascade, inverse: \CustomerEntry.customer)
     var entries: [CustomerEntry] = []
 

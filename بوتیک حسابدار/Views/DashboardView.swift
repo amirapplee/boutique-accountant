@@ -131,6 +131,7 @@ struct DashboardView: View {
             .task {
                 BankSmsStore.importPending(context: modelContext)
                 await CheckReminder.rescheduleAll(checks: checks)
+                await DebtReminder.rescheduleAll(customers: customers)
             }
             .sheet(isPresented: $showAdd) {
                 AddEditTransactionView(editing: nil)

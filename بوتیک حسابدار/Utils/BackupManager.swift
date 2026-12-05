@@ -46,6 +46,7 @@ struct BackupCustomer: Codable {
     var name: String
     var phone: String
     var dateAdded: Date
+    var customerId: UUID?
     var entries: [BackupEntry]
 }
 
@@ -110,6 +111,7 @@ enum BackupManager {
             },
             customers: customers.map { c in
                 BackupCustomer(name: c.name, phone: c.phone, dateAdded: c.dateAdded,
+                               customerId: c.customerId,
                                entries: c.entries.map { e in
                                    BackupEntry(kind: e.kindRaw, amount: e.amount, date: e.date, note: e.note)
                                })
@@ -168,6 +170,9 @@ enum BackupManager {
         }
         for c in payload.customers {
             let customer = Customer(name: c.name, phone: c.phone, dateAdded: c.dateAdded)
+            if let id = c.customerId {
+                customer.customerId = id
+            }
             for e in c.entries {
                 let entry = CustomerEntry(kind: CustomerEntryKind(rawValue: e.kind) ?? .debt,
                                           amount: e.amount, date: e.date, note: e.note)

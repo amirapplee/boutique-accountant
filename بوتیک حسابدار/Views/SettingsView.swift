@@ -23,6 +23,9 @@ struct SettingsView: View {
     @AppStorage("checkReminderDays")
     private var reminderDays = 3
 
+    @AppStorage("debtReminderDays")
+    private var debtReminderDays = 7
+
     @State private var shareURL: URL?
     @State private var showShare = false
     @State private var showImporter = false
@@ -47,6 +50,7 @@ struct SettingsView: View {
                         header
                         backupCard
                         reminderCard
+                        debtReminderCard
                         aboutCard
                         deleteCard
                         if let message {
@@ -94,6 +98,9 @@ struct SettingsView: View {
         }
         .onChange(of: reminderDays) { _, _ in
             Task { await CheckReminder.rescheduleAll(checks: checks) }
+        }
+        .onChange(of: debtReminderDays) { _, _ in
+            Task { await DebtReminder.rescheduleAll(customers: customers) }
         }
     }
 
@@ -252,6 +259,66 @@ struct SettingsView: View {
             .padding(.horizontal, 40)
 
             Text("به شما \(Fmt.fa(String(reminderDays))) روز قبل از سررسید چک‌ها یادآوری ارسال خواهد شد.")
+                .font(.system(size: 11))
+                .foregroundStyle(Color.grayText)
+        }
+        .cardStyle()
+    }
+
+    // MARK: - یادآوری بدهی مشتری‌ها
+
+    private var debtReminderCard: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("یادآوری بدهی مشتری‌ها")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Color.textDark)
+                    Text("هر چند روز برای مشتریانی که بدهی دارند و فعالیتشان معطل شده یادآوری بیاید؟")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.grayText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                ZStack {
+                    Circle()
+                        .fill(Color.rose.opacity(0.14))
+                        .frame(width: 42, height: 42)
+                    Image(systemName: "person.badge.clock.fill")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Color.rose)
+                }
+            }
+
+            HStack(spacing: 22) {
+                Button {
+                    if debtReminderDays > 1 { debtReminderDays -= 1 }
+                } label: {
+                    Image(systemName: "minus")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Color.rose)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Color.rose.opacity(0.12)))
+                }
+                Text("\(Fmt.fa(String(debtReminderDays))) روز")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Color.textDark)
+                    .frame(minWidth: 70)
+                Button {
+                    if debtReminderDays < 30 { debtReminderDays += 1 }
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Color.rose)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Color.rose.opacity(0.12)))
+                }
+            }
+            .padding(.vertical, 8)
+            .background(Capsule().fill(Color.creamBackground))
+            .padding(.horizontal, 40)
+
+            Text("هر \(Fmt.fa(String(debtReminderDays))) روز برای هر مشتری بدهکارِ معوق یک یادآوری ارسال می‌شود و کارت «بدهی‌های معوق» در تب مشتری‌ها نشان داده می‌شود.")
                 .font(.system(size: 11))
                 .foregroundStyle(Color.grayText)
         }

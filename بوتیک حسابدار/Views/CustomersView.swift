@@ -27,6 +27,10 @@ struct CustomersView: View {
         customers.reduce(0.0) { $0 + $1.totalDebt }
     }
 
+    private var overdueCustomers: [Customer] {
+        DebtReminder.overdueCustomers(customers)
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -35,6 +39,7 @@ struct CustomersView: View {
                     VStack(spacing: 14) {
                         header
                         totalDebtStrip
+                        overdueCard
                         searchBar
                         if filtered.isEmpty {
                             emptyState
@@ -103,6 +108,62 @@ struct CustomersView: View {
                 .fill(Color.white)
                 .shadow(color: Color(white: 0.7).opacity(0.18), radius: 8, y: 4)
         )
+    }
+
+    private var overdueCard: some View {
+        Group {
+            if !overdueCustomers.isEmpty {
+                VStack(spacing: 4) {
+                    HStack {
+                        Text("بدهی‌های معوق")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Color.textDark)
+                        Spacer()
+                        Text("\(Fmt.fa(String(overdueCustomers.count))) مشتری")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Color.grayText)
+                    }
+                    ForEach(overdueCustomers, id: \.customerId) { customer in
+                        NavigationLink {
+                            CustomerDetailView(customer: customer)
+                        } label: {
+                            HStack(spacing: 10) {
+                                ZStack {
+                                    Circle()
+                                        .fill(Color.expenseRed.opacity(0.12))
+                                        .frame(width: 34, height: 34)
+                                    Image(systemName: "bell.fill")
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(Color.expenseRed)
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(customer.name)
+                                        .font(.system(size: 13.5, weight: .semibold))
+                                        .foregroundStyle(Color.textDark)
+                                        .lineLimit(1)
+                                    Text("بدهی \(Fmt.money(customer.totalDebt)) تومان")
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(Color.expenseRed)
+                                }
+                                Spacer()
+                                Text("\(Fmt.fa(String(DebtReminder.daysSince(DebtReminder.lastActivity(of: customer))))) روز گذشته")
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .foregroundStyle(Color.expenseRed)
+                            }
+                            .padding(.vertical, 7)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(14)
+                .background(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(Color.white)
+                        .shadow(color: Color(white: 0.7).opacity(0.18), radius: 8, y: 4)
+                )
+            }
+        }
     }
 
     private var searchBar: some View {
