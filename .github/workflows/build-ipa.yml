@@ -30,6 +30,11 @@ jobs:
           else
             echo "::error::CONTENTS-JSON-MISSING"
           fi
+
+      - name: Pre-compile asset catalog (show real errors)
+        run: |
+          mkdir -p /tmp/ac
+          xcrun actool --compile /tmp/ac --output-partial-info-plist /tmp/a.plist --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon "بوتیک حسابدار/Assets.xcassets"
           echo "=od top="; ls -1 | head -4 | od -c | head -10
 
       - name: Select Xcode
