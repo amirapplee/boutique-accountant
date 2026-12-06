@@ -37,11 +37,12 @@ jobs:
       - name: Report errors
         if: failure()
         run: |
-          grep -E "error:" build.log | head -30 | while IFS= read -r line; do
-            safe="${line//\`/'}"
-            echo "::error::$safe"
-          done
-          tail -40 build.log
+          grep -nE "error" build.log | head -40 || true
+
+      - name: Debug asset catalog compile
+        if: always()
+        run: |
+          xcrun actool --compile /tmp/acbuild "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon --output-partial-info-plist /tmp/a.plist || true
 
       - name: Package IPA
         run: |
