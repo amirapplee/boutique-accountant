@@ -11,6 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Diagnose checkout
+        run: |
+          echo "=find="; find . -maxdepth 3 -name "*.xcassets" -print | head -5
+          echo "=ls app="; ls "بوتیک حسابدار/بوتیک حسابدار" | head -14
+          echo "=ls assets="; ls -la "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" 2>&1 | head -10
+          echo "=git xcassets="; git ls-files | grep xcassets | head -12
+          echo "=od top="; ls -1 | head -4 | od -c | head -10
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer || sudo xcode-select -s /Applications/Xcode_16.app/Contents/Developer || true
 
