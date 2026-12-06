@@ -7,42 +7,13 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
-      - name: Diagnose checkout
+      - name: Normalize app icon (remove alpha)
         run: |
-          echo "=find="; find . -maxdepth 3 -name "*.xcassets" -print | head -5
-          echo "=ls app="; ls "بوتیک حسابدار/بوتیک حسابدار" | head -14
-          echo "=ls assets="; ls -la "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" 2>&1 | head -10
-          echo "=git xcassets="; git ls-files | grep xcassets | head -12
-
-      - name: Catalog existence verdict
-        run: |
-          if [ -d "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" ]; then
-            echo "::error::CATALOG-EXISTS"
-          else
-            echo "::error::CATALOG-MISSING"
-          fi
-          if [ -f "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets/AppIcon.appiconset/Contents.json" ]; then
-            echo "::error::CONTENTS-JSON-EXISTS"
-          else
-            echo "::error::CONTENTS-JSON-MISSING"
-          fi
-
-      - name: Pre-compile asset catalog (show real errors)
-        run: |
-          mkdir -p /tmp/ac
-          xcrun actool --compile /tmp/ac --output-partial-info-plist /tmp/a.plist --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon "بوتیک حسابدار/Assets.xcassets"
-          echo "=od top="; ls -1 | head -4 | od -c | head -10
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer || sudo xcode-select -s /Applications/Xcode_16.app/Contents/Developer || true
-
-      - name: Normalize app icon (remove alpha, drop dark/tinted slots)
-        run: |
-          ICON="بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          ICON="بوتیک حسابدار/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           sips -s format jpeg "$ICON" --out /tmp/icon.jpg
           sips -s format png /tmp/icon.jpg --out "$ICON"
 
@@ -63,24 +34,7 @@ jobs:
       - name: Report errors
         if: failure()
         run: |
-          echo "=== actool errors ==="
-          grep -A10 "com.apple.actool.errors" build.log | head -60 || true
-          echo "=== actool lines ==="
-          grep -n "actool\|AppIcon\|Assets.xcassets" build.log | head -30 || true
-          echo "=== error lines ==="
           grep -nE "error" build.log | head -40 || true
-
-      - name: Debug asset catalog compile
-        if: always()
-        run: |
-          echo "=A find="; find . -maxdepth 3 -name "*.xcassets" || true
-          echo "=B ls app="; ls "بوتیک حسابدار/بوتیک حسابدار" 2>&1 | head -10
-          echo "=C ls assets="; ls -la "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" 2>&1 | head -10
-          echo "=D git count="; git ls-files | grep -c xcassets || true
-          echo "=E ascii-copy test="
-          rm -rf /tmp/cat && cp -R "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" /tmp/cat 2>&1 | head -3
-          mkdir -p /tmp/acbuild
-          xcrun actool --compile /tmp/acbuild /tmp/cat --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon --output-partial-info-plist /tmp/a.plist 2>&1 | head -25
 
       - name: Package IPA
         run: |
