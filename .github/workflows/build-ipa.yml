@@ -22,6 +22,7 @@ jobs:
 
       - name: Build unsigned .app
         run: |
+          set -o pipefail
           xcodebuild \
             -project "بوتیک حسابدار.xcodeproj" \
             -scheme "بوتیک حسابدار" \
@@ -31,7 +32,16 @@ jobs:
             IPHONEOS_DEPLOYMENT_TARGET=17.0 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            build
+            build 2>&1 | tee build.log
+
+      - name: Report errors
+        if: failure()
+        run: |
+          grep -E "error:" build.log | head -30 | while IFS= read -r line; do
+            safe="${line//\`/'}"
+            echo "::error::$safe"
+          done
+          tail -40 build.log
 
       - name: Package IPA
         run: |
