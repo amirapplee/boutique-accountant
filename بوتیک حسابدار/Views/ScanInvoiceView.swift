@@ -407,7 +407,7 @@ struct ScanInvoiceView: View {
         } catch {
             items = []
             if case ScanError.missingKey = error {
-                errorMessage = "کلید هوش مصنوعی (OpenAI) در اپ تنظیم نشده است. با ورود دستی می‌توانید ردیف‌ها را اضافه کنید."
+                errorMessage = "هیچ سرویس هوش مصنوعی تنظیم نشده است. از تنظیمات یک سرویس و کلیدش را اضافه کنید یا از ورود دستی استفاده کنید."
             } else {
                 errorMessage = "خواندن فاکتور ناموفق بود. دوباره تلاش کنید یا از ورود دستی استفاده کنید."
             }
@@ -500,16 +500,7 @@ private struct InvoicePayloadDTO: Codable {
     let total: Double
 }
 
-private struct ChatResponseDTO: Codable {
-    struct Message: Codable { let content: String }
-    struct Choice: Codable { let message: Message }
-    let choices: [Choice]
-}
-
 private func analyzeInvoice(image: UIImage) async throws -> (items: [ScannedInvoiceItem], total: Double) {
-    guard let key = ApiKeyManager.shared.get(key: "AI_VISION_API_KEY"), !key.isEmpty else {
-        throw ScanError.missingKey
-    }
     guard let jpeg = ImageStore.jpegData(from: image) else {
         throw ScanError.encoding
     }
@@ -525,36 +516,7 @@ private func analyzeInvoice(image: UIImage) async throws -> (items: [ScannedInvo
     اگر مقداری ناخوانا بود بهترین حدس را بزن.
     """
 
-    let body: [String: Any] = [
-        "model": "gpt-4o",
-        "messages": [[
-            "role": "user",
-            "content": [
-                ["type": "text", "text": prompt],
-                ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64,\(base64)"]]
-            ]
-        ]],
-        "response_format": ["type": "json_object"],
-        "max_tokens": 2000
-    ]
-
-    var request = URLRequest(url: URL(string: "https://api.openai.com/v1/chat/completions")!)
-    request.httpMethod = "POST"
-    request.timeoutInterval = 90
-    request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-    let (data, response) = try await URLSession.shared.data(for: request)
-    if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-        let detail = String(data: data, encoding: .utf8) ?? ""
-        throw ScanError.service("خطای سرویس (\(http.statusCode)) \(detail.prefix(140))")
-    }
-
-    let chat = try JSONDecoder().decode(ChatResponseDTO.self, from: data)
-    guard let content = chat.choices.first?.message.content else {
-        throw ScanError.badResponse
-    }
+    let content = try await AIClient.analyzeImage(base64JPEG: base64, prompt: prompt)
     let payload = try JSONDecoder().decode(InvoicePayloadDTO.self, from: Data(content.utf8))
     let items = payload.items.map { dto in
         ScannedInvoiceItem(name: dto.name,

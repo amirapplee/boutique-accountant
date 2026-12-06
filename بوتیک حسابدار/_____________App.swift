@@ -8,6 +8,10 @@ import SwiftData
 
 @main
 struct _____________App: App {
+    init() {
+        AIProviderStore.migrateIfNeeded()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

@@ -14,7 +14,7 @@ enum ScanError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingKey: return "کلید هوش مصنوعی تنظیم نشده است"
+        case .missingKey: return "هیچ سرویس هوش مصنوعی تنظیم نشده است"
         case .encoding: return "ذخیره عکس ناموفق بود"
         case .badResponse: return "پاسخ نامعتبر از سرویس هوش مصنوعی"
         case .service(let message): return message
@@ -55,51 +55,12 @@ enum NotebookScanner {
         let items: [ItemDTO]
     }
 
-    private struct ChatResponse: Codable {
-        struct Message: Codable { let content: String }
-        struct Choice: Codable { let message: Message }
-        let choices: [Choice]
-    }
-
     static func analyze(image: UIImage) async throws -> [ScannedItem] {
-        guard let key = ApiKeyManager.shared.get(key: "AI_VISION_API_KEY"), !key.isEmpty else {
-            throw ScanError.missingKey
-        }
-        guard let jpeg = image.jpegData(compressionQuality: 0.6) else {
+        guard let jpeg = ImageStore.jpegData(from: image) else {
             throw ScanError.encoding
         }
         let base64 = jpeg.base64EncodedString()
-
-        let body: [String: Any] = [
-            "model": "gpt-4o",
-            "messages": [[
-                "role": "user",
-                "content": [
-                    ["type": "text", "text": prompt],
-                    ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64,\(base64)"]]
-                ]
-            ]],
-            "response_format": ["type": "json_object"],
-            "max_tokens": 2000
-        ]
-
-        var request = URLRequest(url: URL(string: "https://api.openai.com/v1/chat/completions")!)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 90
-        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            let detail = String(data: data, encoding: .utf8) ?? ""
-            throw ScanError.service("خطای سرویس (\(http.statusCode)) \(detail.prefix(140))")
-        }
-
-        let chat = try JSONDecoder().decode(ChatResponse.self, from: data)
-        guard let content = chat.choices.first?.message.content else {
-            throw ScanError.badResponse
-        }
+        let content = try await AIClient.analyzeImage(base64JPEG: base64, prompt: prompt)
         let payload = try JSONDecoder().decode(PayloadDTO.self, from: Data(content.utf8))
         return payload.items.map { dto in
             ScannedItem(

@@ -491,7 +491,7 @@ struct ScanNotebookView: View {
         } catch {
             items = []
             if case ScanError.missingKey = error {
-                errorMessage = "کلید هوش مصنوعی (OpenAI) در اپ تنظیم نشده است. با ورود دستی می‌توانید موارد را ثبت کنید."
+                errorMessage = "هیچ سرویس هوش مصنوعی تنظیم نشده است. از تنظیمات یک سرویس و کلیدش را اضافه کنید یا از ورود دستی استفاده کنید."
             } else {
                 errorMessage = "خواندن دفتر ناموفق بود. دوباره تلاش کنید یا از ورود دستی استفاده کنید."
             }

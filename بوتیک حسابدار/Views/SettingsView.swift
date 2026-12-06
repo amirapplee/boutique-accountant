@@ -36,6 +36,15 @@ struct SettingsView: View {
     @State private var message: String?
     @State private var messageIsError = false
 
+    @State private var providers: [AIProvider] = []
+    @State private var activeProviderID: UUID?
+    @State private var editorDraft: AIProvider?
+    @State private var editorIsNew = false
+    @State private var testingID: UUID?
+    @State private var testResults: [UUID: String] = [:]
+    @State private var testFailedIDs: Set<UUID> = []
+    @State private var showScanNotebook = false
+
     private var appVersion: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         return Fmt.fa(version)
@@ -46,25 +55,30 @@ struct SettingsView: View {
             ZStack {
                 Color.creamBackground.ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 16) {
+                    VStack(spacing: 12) {
                         header
+                        aiCard
                         backupCard
-                        reminderCard
-                        debtReminderCard
+                        remindersCard
                         aboutCard
-                        deleteCard
+                        deleteRow
                         if let message {
                             Text(message)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(messageIsError ? Color.expenseRed : Color.incomeGreen)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 18)
                     .padding(.top, 8)
                     .padding(.bottom, 130)
                 }
             }
+        }
+        .onAppear {
+            AIProviderStore.migrateIfNeeded()
+            providers = AIProviderStore.providers
+            activeProviderID = AIProviderStore.activeID
         }
         .sheet(isPresented: $showShare) {
             if let shareURL {
@@ -90,11 +104,41 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showTerms) {
             InfoSheet(title: "قوانین و مقررات",
-                      text: "تمام داده‌های این اپ فقط روی گوشی خودتان ذخیره می‌شود و به هیچ سروری ارسال نمی‌شود، به‌جز عکس دفتر فروش که برای تشخیص دست‌خط به سرویس هوش مصنوعی فرستاده می‌شود. مسئولیت صحت ثبت داده‌ها بر عهده کاربر است.")
+                      text: "تمام داده‌های این اپ فقط روی گوشی خودتان ذخیره می‌شود و به هیچ سروری ارسال نمی‌شود، به‌جز عکس دفتر فروش و فاکتور که برای تشخیص به سرویس هوش مصنوعی انتخابی شما فرستاده می‌شود.")
         }
         .sheet(isPresented: $showContact) {
             InfoSheet(title: "تماس با ما",
                       text: "برای گزارش مشکل یا پیشنهاد، از بخش Send Feedback همین اپ استفاده کنید یا در مخزن گیت‌هاب پروژه پیام بگذارید.")
+        }
+        .sheet(isPresented: $showScanNotebook) {
+            ScanNotebookView()
+        }
+        .sheet(item: $editorDraft) { draft in
+            AIProviderEditorSheet(
+                provider: draft,
+                isNew: editorIsNew,
+                onSave: { saved in
+                    if let idx = providers.firstIndex(where: { $0.id == saved.id }) {
+                        providers[idx] = saved
+                    } else {
+                        providers.append(saved)
+                        if activeProviderID == nil {
+                            activeProviderID = saved.id
+                        }
+                    }
+                    AIProviderStore.providers = providers
+                    AIProviderStore.activeID = activeProviderID
+                    editorDraft = nil
+                },
+                onDelete: { id in
+                    providers.removeAll { $0.id == id }
+                    if activeProviderID == id {
+                        activeProviderID = providers.first?.id
+                    }
+                    AIProviderStore.providers = providers
+                    AIProviderStore.activeID = activeProviderID
+                    editorDraft = nil
+                })
         }
         .onChange(of: reminderDays) { _, _ in
             Task { await CheckReminder.rescheduleAll(checks: checks) }
@@ -104,323 +148,291 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - سربرگ
+    // MARK: - سربرگ جمع‌وجور
 
     private var header: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 12) {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
                 ZStack {
                     Circle()
                         .fill(LinearGradient(colors: [Color.rose, Color.roseDark],
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 52, height: 52)
-                        .shadow(color: Color.rose.opacity(0.35), radius: 8, y: 4)
+                        .frame(width: 40, height: 40)
                     Image(systemName: "tshirt")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.white)
                 }
                 Spacer()
-                VStack(alignment: .trailing, spacing: 3) {
+                VStack(alignment: .trailing, spacing: 2) {
                     Text("سلام، صاحب بوتیک")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.textDark.opacity(0.8))
-                    Text("امروز هم بدرخشید ❤️")
-                        .font(.system(size: 12))
+                    Text("تنظیمات اپ را همین‌جا بچینید")
+                        .font(.system(size: 11))
                         .foregroundStyle(Color.grayText)
                 }
             }
-            VStack(alignment: .leading, spacing: 2) {
+            HStack {
                 Text("تنظیمات")
-                    .font(.system(size: 32, weight: .bold))
+                    .font(.system(size: 26, weight: .bold))
                     .foregroundStyle(Color.textDark)
+                Spacer()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // MARK: - هوش مصنوعی (سرویس‌ها و کلیدها)
+
+    private var aiCard: some View {
+        SectionCard(title: "هوش مصنوعی", icon: "sparkles") {
+            if providers.isEmpty {
+                Text("هنوز سرویسی اضافه نشده — برای اسکن دفتر و فاکتور یک سرویس و کلیدش را اضافه کنید.")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Color.grayText)
+            } else {
+                ForEach(providers) { provider in
+                    providerRow(provider)
+                }
+            }
+
+            Button {
+                editorIsNew = true
+                editorDraft = AIProvider.make(kind: .openai)
+            } label: {
+                Label("افزودن سرویس جدید", systemImage: "plus")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.rose)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(Capsule().fill(Color.rose.opacity(0.12)))
+            }
+
+            Button {
+                showScanNotebook = true
+            } label: {
+                Label("اسکن دفتر فروش", systemImage: "camera.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.grayText)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(Capsule().fill(Color.grayText.opacity(0.08)))
+            }
+        }
+    }
+
+    private func providerRow(_ provider: AIProvider) -> some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 8) {
+                Button {
+                    activeProviderID = provider.id
+                    AIProviderStore.activeID = provider.id
+                } label: {
+                    Image(systemName: activeProviderID == provider.id ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 16))
+                        .foregroundStyle(activeProviderID == provider.id ? Color.incomeGreen : Color.grayText.opacity(0.45))
+                }
+                Button {
+                    editorIsNew = false
+                    editorDraft = provider
+                } label: {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(provider.displayName)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color.textDark)
+                        Text(provider.model.isEmpty ? "مدل انتخاب نشده" : provider.model)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(Color.grayText)
+                    }
+                }
+                Spacer()
+                if testingID == provider.id {
+                    ProgressView()
+                        .scaleEffect(0.7)
+                        .tint(Color.rose)
+                } else {
+                    Button {
+                        testProvider(provider)
+                    } label: {
+                        Text("تست")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Color.rose)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(Color.rose.opacity(0.12)))
+                    }
+                }
+            }
+            if let result = testResults[provider.id] {
+                Text(result)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(testFailedIDs.contains(provider.id) ? Color.expenseRed : Color.incomeGreen)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.vertical, 5)
+    }
+
+    private func testProvider(_ provider: AIProvider) {
+        testingID = provider.id
+        testResults[provider.id] = nil
+        testFailedIDs.remove(provider.id)
+        Task {
+            do {
+                let text = try await AIClient.testConnection(provider)
+                testResults[provider.id] = text
+                testFailedIDs.remove(provider.id)
+            } catch {
+                let base = (error as? ScanError)?.errorDescription ?? "اتصال برقرار نشد"
+                testResults[provider.id] = base
+                testFailedIDs.insert(provider.id)
+            }
+            testingID = nil
         }
     }
 
     // MARK: - پشتیبان‌گیری
 
     private var backupCard: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("پشتیبان گیری")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Color.textDark)
-                    Text("از اطلاعات خود نسخه پشتیبان بگیرید و در صورت نیاز آن را بازیابی کنید.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color.grayText)
-                        .fixedSize(horizontal: false, vertical: true)
+        SectionCard(title: "پشتیبان‌گیری", icon: "cloud.up.fill") {
+            HStack(spacing: 8) {
+                Button {
+                    makeBackup()
+                } label: {
+                    Label("ساخت فایل پشتیبان", systemImage: "square.and.arrow.up")
+                        .font(.system(size: 11.5, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(Color.rose))
                 }
-                Spacer()
-                ZStack {
-                    Circle()
-                        .fill(Color.rose.opacity(0.14))
-                        .frame(width: 42, height: 42)
-                    Image(systemName: "cloud.up.fill")
-                        .font(.system(size: 16))
+                Button {
+                    showImporter = true
+                } label: {
+                    Label("بازگردانی از فایل", systemImage: "arrow.down")
+                        .font(.system(size: 11.5, weight: .bold))
                         .foregroundStyle(Color.rose)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(Color.rose.opacity(0.12)))
                 }
-            }
-
-            Button {
-                makeBackup()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 14, weight: .semibold))
-                    Text("ساخت فایل پشتیبان و اشتراک گذاری")
-                        .font(.system(size: 14, weight: .bold))
-                }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 15)
-                .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color.rose)
-                        .shadow(color: Color.rose.opacity(0.35), radius: 10, y: 5)
-                )
-            }
-
-            Button {
-                showImporter = true
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.down")
-                        .font(.system(size: 14, weight: .semibold))
-                    Text("بازگردانی از فایل")
-                        .font(.system(size: 14, weight: .bold))
-                }
-                .foregroundStyle(Color.rose)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 15)
-                .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color.rose.opacity(0.12))
-                )
             }
         }
-        .cardStyle()
     }
 
-    // MARK: - یادآوری چک
+    // MARK: - یادآوری‌ها
 
-    private var reminderCard: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("یادآوری چک")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Color.textDark)
-                    Text("چند روز قبل از سررسید چک‌ها به شما یادآوری شود؟")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color.grayText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                ZStack {
-                    Circle()
-                        .fill(Color.rose.opacity(0.14))
-                        .frame(width: 42, height: 42)
-                    Image(systemName: "bell.fill")
-                        .font(.system(size: 16))
-                        .foregroundStyle(Color.rose)
-                }
-            }
-
-            HStack(spacing: 22) {
-                Button {
-                    if reminderDays > 1 { reminderDays -= 1 }
-                } label: {
-                    Image(systemName: "minus")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Color.rose)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(Color.rose.opacity(0.12)))
-                }
-                Text("\(Fmt.fa(String(reminderDays))) روز")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Color.textDark)
-                    .frame(minWidth: 70)
-                Button {
-                    if reminderDays < 10 { reminderDays += 1 }
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Color.rose)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(Color.rose.opacity(0.12)))
-                }
-            }
-            .padding(.vertical, 8)
-            .background(
-                Capsule().fill(Color.creamBackground)
-            )
-            .padding(.horizontal, 40)
-
-            Text("به شما \(Fmt.fa(String(reminderDays))) روز قبل از سررسید چک‌ها یادآوری ارسال خواهد شد.")
-                .font(.system(size: 11))
-                .foregroundStyle(Color.grayText)
+    private var remindersCard: some View {
+        SectionCard(title: "یادآوری‌ها", icon: "bell.fill") {
+            stepperRow(label: "یادآوری چک (قبل از سررسید)",
+                       value: reminderDays, range: 1...10) { reminderDays = $0 }
+            Divider().opacity(0.4)
+            stepperRow(label: "یادآوری بدهی مشتری",
+                       value: debtReminderDays, range: 1...30) { debtReminderDays = $0 }
         }
-        .cardStyle()
     }
 
-    // MARK: - یادآوری بدهی مشتری‌ها
-
-    private var debtReminderCard: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("یادآوری بدهی مشتری‌ها")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Color.textDark)
-                    Text("هر چند روز برای مشتریانی که بدهی دارند و فعالیتشان معطل شده یادآوری بیاید؟")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color.grayText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                ZStack {
-                    Circle()
-                        .fill(Color.rose.opacity(0.14))
-                        .frame(width: 42, height: 42)
-                    Image(systemName: "person.badge.clock.fill")
-                        .font(.system(size: 15))
-                        .foregroundStyle(Color.rose)
-                }
+    private func stepperRow(label: String, value: Int, range: ClosedRange<Int>, onChange: @escaping (Int) -> Void) -> some View {
+        HStack(spacing: 8) {
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundStyle(Color.textDark)
+            Spacer()
+            Button {
+                if value - 1 >= range.lowerBound { onChange(value - 1) }
+            } label: {
+                Image(systemName: "minus")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.rose)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Color.rose.opacity(0.12)))
             }
-
-            HStack(spacing: 22) {
-                Button {
-                    if debtReminderDays > 1 { debtReminderDays -= 1 }
-                } label: {
-                    Image(systemName: "minus")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Color.rose)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(Color.rose.opacity(0.12)))
-                }
-                Text("\(Fmt.fa(String(debtReminderDays))) روز")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Color.textDark)
-                    .frame(minWidth: 70)
-                Button {
-                    if debtReminderDays < 30 { debtReminderDays += 1 }
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Color.rose)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(Color.rose.opacity(0.12)))
-                }
+            Text("\(Fmt.fa(String(value))) روز")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Color.textDark)
+                .frame(minWidth: 52)
+            Button {
+                if value + 1 <= range.upperBound { onChange(value + 1) }
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.rose)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Color.rose.opacity(0.12)))
             }
-            .padding(.vertical, 8)
-            .background(Capsule().fill(Color.creamBackground))
-            .padding(.horizontal, 40)
-
-            Text("هر \(Fmt.fa(String(debtReminderDays))) روز برای هر مشتری بدهکارِ معوق یک یادآوری ارسال می‌شود و کارت «بدهی‌های معوق» در تب مشتری‌ها نشان داده می‌شود.")
-                .font(.system(size: 11))
-                .foregroundStyle(Color.grayText)
         }
-        .cardStyle()
+        .padding(.vertical, 3)
     }
 
     // MARK: - درباره اپ
 
     private var aboutCard: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                Text("درباره ی اپ")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(Color.textDark)
-                Spacer()
-                ZStack {
-                    Circle()
-                        .fill(Color.rose.opacity(0.14))
-                        .frame(width: 42, height: 42)
-                    Image(systemName: "info.circle.fill")
-                        .font(.system(size: 16))
-                        .foregroundStyle(Color.rose)
-                }
-            }
-
-            NavigationLink {
+        SectionCard(title: "درباره اپ", icon: "info.circle.fill") {
+            aboutLink("دفتر مشتری‌ها") {
                 CustomersView()
-            } label: {
-                aboutRow(label: "دفتر مشتری‌ها") {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.grayText)
-                }
             }
-            Divider().opacity(0.5)
+            Divider().opacity(0.4)
             aboutRow(label: "نسخه اپلیکیشن") { Text(appVersion) }
-            Divider().opacity(0.5)
-            Button {
-                showTerms = true
-            } label: {
-                aboutRow(label: "قوانین و مقررات") {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.grayText)
-                }
+            Divider().opacity(0.4)
+            aboutLink("قوانین و مقررات") {
+                InfoSheet(title: "قوانین و مقررات",
+                          text: "تمام داده‌های این اپ فقط روی گوشی خودتان ذخیره می‌شود و به هیچ سروری ارسال نمی‌شود، به‌جز عکس دفتر فروش و فاکتور که برای تشخیص به سرویس هوش مصنوعی انتخابی شما فرستاده می‌شود.")
             }
-            Divider().opacity(0.5)
-            Button {
-                showContact = true
-            } label: {
-                aboutRow(label: "تماس با ما") {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.grayText)
-                }
+            Divider().opacity(0.4)
+            aboutLink("تماس با ما") {
+                InfoSheet(title: "تماس با ما",
+                          text: "برای گزارش مشکل یا پیشنهاد، از بخش Send Feedback همین اپ استفاده کنید یا در مخزن گیت‌هاب پروژه پیام بگذارید.")
             }
         }
-        .cardStyle()
     }
 
     private func aboutRow<Trailing: View>(label: String, @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack {
             Text(label)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Color.textDark)
             Spacer()
             trailing()
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
         .contentShape(Rectangle())
+    }
+
+    private func aboutLink<Destination: View>(_ label: String, @ViewBuilder destination: () -> Destination) -> some View {
+        NavigationLink {
+            destination()
+        } label: {
+            aboutRow(label: label) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color.grayText)
+            }
+        }
     }
 
     // MARK: - حذف کامل
 
-    private var deleteCard: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("حذف کامل داده ها")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Color.expenseRed)
-                Text("با حذف اطلاعات، همه داده‌های شما برای همیشه پاک خواهند شد و قابل بازگشت نیستند.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color.grayText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer()
-            ZStack {
-                Circle()
-                    .fill(Color.expenseRed.opacity(0.12))
-                    .frame(width: 42, height: 42)
+    private var deleteRow: some View {
+        Button {
+            showFirstConfirm = true
+        } label: {
+            HStack(spacing: 10) {
                 Image(systemName: "trash.fill")
-                    .font(.system(size: 15))
+                    .font(.system(size: 13))
                     .foregroundStyle(Color.expenseRed)
+                Text("حذف کامل داده‌ها")
+                    .font(.system(size: 12.5, weight: .bold))
+                    .foregroundStyle(Color.expenseRed)
+                Spacer()
+                Text("قابل بازگشت نیست")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Color.grayText)
             }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.cardPink)
+            )
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color.cardPink)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture { showFirstConfirm = true }
     }
 
     // MARK: - منطق
@@ -467,16 +479,260 @@ struct SettingsView: View {
     }
 }
 
-// MARK: - اشتراک‌گذاری فایل
+// MARK: - کارت جمع‌وجور
 
-struct ActivityShareView: UIViewControllerRepresentable {
-    let url: URL
+private struct SectionCard<Content: View>: View {
+    let title: String
+    let icon: String
+    var iconTint: Color = .rose
+    @ViewBuilder let content: Content
 
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 7) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(iconTint)
+                Text(title)
+                    .font(.system(size: 13.5, weight: .bold))
+                    .foregroundStyle(Color.textDark)
+                Spacer()
+            }
+            content
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.white)
+                .shadow(color: Color(white: 0.7).opacity(0.15), radius: 6, y: 3)
+        )
+    }
+}
+
+// MARK: - فرم ارائه‌دهنده هوش مصنوعی
+
+struct AIProviderEditorSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let provider: AIProvider
+    let isNew: Bool
+    let onSave: (AIProvider) -> Void
+    let onDelete: (UUID) -> Void
+
+    @State private var kind: AIProviderKind
+    @State private var apiKey: String
+    @State private var model: String
+    @State private var baseURL: String
+    @State private var testing = false
+    @State private var testResult: String?
+    @State private var testFailed = false
+    @State private var errorMessage: String?
+
+    init(provider: AIProvider, isNew: Bool, onSave: @escaping (AIProvider) -> Void, onDelete: @escaping (UUID) -> Void) {
+        self.provider = provider
+        self.isNew = isNew
+        self.onSave = onSave
+        self.onDelete = onDelete
+        _kind = State(initialValue: provider.kind)
+        _apiKey = State(initialValue: provider.apiKey)
+        _model = State(initialValue: provider.model)
+        _baseURL = State(initialValue: provider.baseURL)
     }
 
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.creamBackground.ignoresSafeArea()
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 12) {
+                        VStack(spacing: 8) {
+                            ForEach(AIProviderKind.allCases) { k in
+                                Button {
+                                    kind = k
+                                    model = k.defaultModel
+                                    baseURL = k.defaultBaseURL
+                                } label: {
+                                    HStack {
+                                        Text(k.displayName)
+                                            .font(.system(size: 12.5, weight: .semibold))
+                                            .foregroundStyle(kind == k ? .white : Color.textDark)
+                                        Spacer()
+                                        if kind == k {
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 11, weight: .bold))
+                                                .foregroundStyle(.white)
+                                        }
+                                    }
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 9)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            .fill(kind == k ? Color.rose : Color.grayText.opacity(0.06))
+                                    )
+                                }
+                            }
+                        }
+                        .padding(4)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white))
+
+                        field("کلید API") {
+                            SecureField("کلید سرویس", text: $apiKey)
+                                .font(.system(size: 13))
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                        }
+                        field("مدل") {
+                            TextField(kind.defaultModel.isEmpty ? "مثلاً: gpt-4o" : kind.defaultModel, text: $model)
+                                .font(.system(size: 13))
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                        }
+                        if kind == .custom {
+                            field("آدرس پایه (Base URL)") {
+                                TextField("مثلاً: https://openrouter.ai/api/v1", text: $baseURL)
+                                    .font(.system(size: 13))
+                                    .autocorrectionDisabled()
+                                    .textInputAutocapitalization(.never)
+                                    .keyboardType(.URL)
+                            }
+                        }
+
+                        Button {
+                            testNow()
+                        } label: {
+                            HStack(spacing: 6) {
+                                if testing {
+                                    ProgressView().scaleEffect(0.7).tint(Color.rose)
+                                } else {
+                                    Image(systemName: "bolt.horizontal.fill")
+                                        .font(.system(size: 11, weight: .semibold))
+                                }
+                                Text(testing ? "در حال تست..." : "تست اتصال")
+                                    .font(.system(size: 12, weight: .bold))
+                            }
+                            .foregroundStyle(Color.rose)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(Capsule().fill(Color.rose.opacity(0.12)))
+                        }
+                        .disabled(testing)
+
+                        if let testResult {
+                            Text(testResult)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(testFailed ? Color.expenseRed : Color.incomeGreen)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+
+                        if let errorMessage {
+                            Text(errorMessage)
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(Color.expenseRed)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+
+                        Button {
+                            save()
+                        } label: {
+                            Text(isNew ? "افزودن سرویس" : "ذخیره تغییرات")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .fill(Color.rose)
+                                        .shadow(color: Color.rose.opacity(0.35), radius: 8, y: 4)
+                                )
+                        }
+
+                        if !isNew {
+                            Button(role: .destructive) {
+                                onDelete(provider.id)
+                                dismiss()
+                            } label: {
+                                Label("حذف این سرویس", systemImage: "trash")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(Color.expenseRed)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(Capsule().fill(Color.expenseRed.opacity(0.1)))
+                            }
+                        }
+                    }
+                    .padding(18)
+                    .padding(.bottom, 20)
+                }
+            }
+            .navigationTitle(isNew ? "سرویس جدید" : "ویرایش سرویس")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("انصراف") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color.grayText)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.white)
+                .shadow(color: Color(white: 0.7).opacity(0.15), radius: 6, y: 3)
+        )
+    }
+
+    private func draftProvider() -> AIProvider {
+        var p = provider
+        p.kind = kind
+        p.apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        p.model = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        p.baseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        return p
+    }
+
+    private func testNow() {
+        let p = draftProvider()
+        testing = true
+        testResult = nil
+        testFailed = false
+        Task {
+            do {
+                testResult = try await AIClient.testConnection(p)
+                testFailed = false
+            } catch {
+                testResult = (error as? ScanError)?.errorDescription ?? "اتصال برقرار نشد"
+                testFailed = true
+            }
+            testing = false
+        }
+    }
+
+    private func save() {
+        if apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            errorMessage = "کلید API را وارد کنید"
+            return
+        }
+        if model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            errorMessage = "نام مدل را وارد کنید"
+            return
+        }
+        if kind == .custom && baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            errorMessage = "آدرس پایه سرویس سفارشی را وارد کنید"
+            return
+        }
+        onSave(draftProvider())
+        dismiss()
+    }
 }
 
 // MARK: - شیت متن اطلاعاتی

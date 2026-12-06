@@ -8,17 +8,17 @@ import SwiftUI
 // MARK: - Theme Colors
 
 extension Color {
-    static let creamBackground = Color(red: 0.984, green: 0.965, blue: 0.945)
-    static let rose = Color(red: 0.910, green: 0.369, blue: 0.482)
-    static let roseDark = Color(red: 0.830, green: 0.278, blue: 0.400)
-    static let incomeGreen = Color(red: 0.150, green: 0.620, blue: 0.380)
-    static let expenseRed = Color(red: 0.880, green: 0.330, blue: 0.360)
-    static let orangeWarm = Color(red: 0.950, green: 0.550, blue: 0.250)
-    static let cardPink = Color(red: 0.965, green: 0.878, blue: 0.898)
-    static let cardPeach = Color(red: 0.988, green: 0.918, blue: 0.878)
-    static let cardBlush = Color(red: 0.976, green: 0.929, blue: 0.949)
-    static let textDark = Color(red: 0.240, green: 0.220, blue: 0.240)
-    static let grayText = Color(red: 0.560, green: 0.530, blue: 0.560)
+    static let creamBackground = Color(red: 0.992, green: 0.968, blue: 0.942)
+    static let rose = Color(red: 0.945, green: 0.294, blue: 0.529)
+    static let roseDark = Color(red: 0.796, green: 0.137, blue: 0.412)
+    static let incomeGreen = Color(red: 0.055, green: 0.706, blue: 0.427)
+    static let expenseRed = Color(red: 0.933, green: 0.235, blue: 0.302)
+    static let orangeWarm = Color(red: 0.980, green: 0.557, blue: 0.157)
+    static let cardPink = Color(red: 0.973, green: 0.867, blue: 0.902)
+    static let cardPeach = Color(red: 0.992, green: 0.906, blue: 0.851)
+    static let cardBlush = Color(red: 0.980, green: 0.918, blue: 0.945)
+    static let textDark = Color(red: 0.161, green: 0.141, blue: 0.188)
+    static let grayText = Color(red: 0.518, green: 0.494, blue: 0.545)
 }
 
 extension View {
