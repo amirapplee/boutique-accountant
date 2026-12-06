@@ -17,6 +17,19 @@ jobs:
           echo "=ls app="; ls "بوتیک حسابدار/بوتیک حسابدار" | head -14
           echo "=ls assets="; ls -la "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" 2>&1 | head -10
           echo "=git xcassets="; git ls-files | grep xcassets | head -12
+
+      - name: Catalog existence verdict
+        run: |
+          if [ -d "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" ]; then
+            echo "::error::CATALOG-EXISTS"
+          else
+            echo "::error::CATALOG-MISSING"
+          fi
+          if [ -f "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets/AppIcon.appiconset/Contents.json" ]; then
+            echo "::error::CONTENTS-JSON-EXISTS"
+          else
+            echo "::error::CONTENTS-JSON-MISSING"
+          fi
           echo "=od top="; ls -1 | head -4 | od -c | head -10
 
       - name: Select Xcode
