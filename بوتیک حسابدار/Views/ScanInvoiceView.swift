@@ -93,6 +93,9 @@ struct ScanInvoiceView: View {
                     .padding(.vertical, 11)
                     .background(Capsule().fill(Color.rose.opacity(0.12)))
                 }
+                GalleryPickerButton { img in
+                    handleImage(img)
+                }
                 Button {
                     items = []
                     errorMessage = nil
@@ -101,7 +104,7 @@ struct ScanInvoiceView: View {
                     Text("ورود دستی")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.grayText)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 14)
                         .padding(.vertical, 11)
                         .background(Capsule().fill(Color.white))
                 }
@@ -223,9 +226,12 @@ struct ScanInvoiceView: View {
                     Text("عکس مجدد")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.grayText)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 14)
                         .padding(.vertical, 10)
                         .background(Capsule().fill(Color.white))
+                }
+                GalleryPickerButton { img in
+                    handleImage(img)
                 }
                 Button {
                     errorMessage = nil
@@ -233,7 +239,7 @@ struct ScanInvoiceView: View {
                     Text("ورود دستی")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.rose)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 14)
                         .padding(.vertical, 10)
                         .background(Capsule().fill(Color.rose.opacity(0.12)))
                 }
@@ -357,18 +363,22 @@ struct ScanInvoiceView: View {
             } label: {
                 VStack(spacing: 4) {
                     Image(systemName: "camera.fill")
-                        .font(.system(size: 18))
+                        .font(.system(size: 16))
                     Text("عکس مجدد")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                 }
                 .foregroundStyle(Color.rose)
-                .frame(width: 96)
+                .frame(width: 78)
                 .padding(.vertical, 14)
                 .background(
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .fill(Color.white)
                         .shadow(color: Color(white: 0.7).opacity(0.18), radius: 8, y: 4)
                 )
+            }
+
+            GalleryPickerButton { img in
+                handleImage(img)
             }
         }
     }

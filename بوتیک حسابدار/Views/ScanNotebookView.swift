@@ -133,6 +133,9 @@ struct ScanNotebookView: View {
                     .padding(.vertical, 11)
                     .background(Capsule().fill(Color.rose.opacity(0.12)))
                 }
+                GalleryPickerButton { img in
+                    handleImage(img)
+                }
                 Button {
                     items = []
                     errorMessage = nil
@@ -141,7 +144,7 @@ struct ScanNotebookView: View {
                     Text("ورود دستی")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.grayText)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 12)
                         .padding(.vertical, 11)
                         .background(Capsule().fill(Color.white))
                 }
@@ -296,9 +299,12 @@ struct ScanNotebookView: View {
                     Text("عکس مجدد")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.grayText)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 14)
                         .padding(.vertical, 10)
                         .background(Capsule().fill(Color.white))
+                }
+                GalleryPickerButton { img in
+                    handleImage(img)
                 }
                 Button {
                     errorMessage = nil
@@ -306,7 +312,7 @@ struct ScanNotebookView: View {
                     Text("ورود دستی")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.rose)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 14)
                         .padding(.vertical, 10)
                         .background(Capsule().fill(Color.rose.opacity(0.12)))
                 }
