@@ -16,6 +16,7 @@ struct ProductsView: View {
     @State private var showAdd = false
     @State private var editing: Product?
     @State private var stockTarget: StockTarget?
+    @State private var showInvoiceScan = false
 
     enum Filter: CaseIterable, Identifiable {
         case all, low, out
@@ -69,6 +70,7 @@ struct ProductsView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 14) {
                         header
+                        invoiceScanButton
                         searchBar
                         filterChips
                         if filtered.isEmpty {
@@ -100,6 +102,9 @@ struct ProductsView: View {
             .sheet(item: $stockTarget) { target in
                 StockAdjustView(product: target.product, isStockIn: target.isStockIn)
             }
+            .sheet(isPresented: $showInvoiceScan) {
+                ScanInvoiceView()
+            }
         }
     }
 
@@ -115,6 +120,29 @@ struct ProductsView: View {
                 .foregroundStyle(Color.grayText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - دکمه فاکتور ورودی
+
+    private var invoiceScanButton: some View {
+        Button {
+            showInvoiceScan = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "doc.badge.plus")
+                    .font(.system(size: 14, weight: .semibold))
+                Text("ثبت فاکتور ورودی با دوربین")
+                    .font(.system(size: 14, weight: .bold))
+            }
+            .foregroundStyle(Color.rose)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 13)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color.white)
+                    .shadow(color: Color(white: 0.7).opacity(0.18), radius: 8, y: 4)
+            )
+        }
     }
 
     // MARK: - جست‌وجو
