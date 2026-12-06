@@ -47,6 +47,16 @@ jobs:
       - name: Debug asset catalog compile
         if: always()
         run: |
+          echo "=== find xcassets ==="
+          find . -name "*.xcassets" -maxdepth 4 || true
+          echo "=== app folder ==="
+          ls -la "بوتیک حسابدار/بوتیک حسابدار" || true
+          echo "=== xcassets folder ==="
+          ls -la "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" || true
+          echo "=== git tracked asset files ==="
+          git ls-files | grep -i "xcassets" || true
+          echo "=== raw bytes of path components ==="
+          find . -maxdepth 1 -type d | od -c | head -20 || true
           mkdir -p /tmp/acbuild
           xcrun actool --compile /tmp/acbuild "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon --output-partial-info-plist /tmp/a.plist || true
 
