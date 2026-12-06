@@ -47,18 +47,14 @@ jobs:
       - name: Debug asset catalog compile
         if: always()
         run: |
-          echo "=== find xcassets ==="
-          find . -name "*.xcassets" -maxdepth 4 || true
-          echo "=== app folder ==="
-          ls -la "بوتیک حسابدار/بوتیک حسابدار" || true
-          echo "=== xcassets folder ==="
-          ls -la "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" || true
-          echo "=== git tracked asset files ==="
-          git ls-files | grep -i "xcassets" || true
-          echo "=== raw bytes of path components ==="
-          find . -maxdepth 1 -type d | od -c | head -20 || true
+          echo "=A find="; find . -maxdepth 3 -name "*.xcassets" || true
+          echo "=B ls app="; ls "بوتیک حسابدار/بوتیک حسابدار" 2>&1 | head -10
+          echo "=C ls assets="; ls -la "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" 2>&1 | head -10
+          echo "=D git count="; git ls-files | grep -c xcassets || true
+          echo "=E ascii-copy test="
+          rm -rf /tmp/cat && cp -R "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" /tmp/cat 2>&1 | head -3
           mkdir -p /tmp/acbuild
-          xcrun actool --compile /tmp/acbuild "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon --output-partial-info-plist /tmp/a.plist || true
+          xcrun actool --compile /tmp/acbuild /tmp/cat --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon --output-partial-info-plist /tmp/a.plist 2>&1 | head -25
 
       - name: Package IPA
         run: |
