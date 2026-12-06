@@ -37,11 +37,17 @@ jobs:
       - name: Report errors
         if: failure()
         run: |
+          echo "=== actool errors ==="
+          grep -A10 "com.apple.actool.errors" build.log | head -60 || true
+          echo "=== actool lines ==="
+          grep -n "actool\|AppIcon\|Assets.xcassets" build.log | head -30 || true
+          echo "=== error lines ==="
           grep -nE "error" build.log | head -40 || true
 
       - name: Debug asset catalog compile
         if: always()
         run: |
+          mkdir -p /tmp/acbuild
           xcrun actool --compile /tmp/acbuild "بوتیک حسابدار/بوتیک حسابدار/Assets.xcassets" --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon --output-partial-info-plist /tmp/a.plist || true
 
       - name: Package IPA
