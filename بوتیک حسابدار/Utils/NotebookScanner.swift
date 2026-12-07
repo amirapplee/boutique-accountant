@@ -34,14 +34,15 @@ struct ScannedItem: Identifiable, Equatable {
 }
 
 enum NotebookScanner {
-    private static let prompt = """
-    این عکس از یک دفتر فروش دست‌نویس فارسی برای بوتیک پوشاک است. \
-    جدول یا خطوط فروش را بخوان و برای هر خط فروش یک مورد خروجی بده. \
+    static let prompt = """
+    متن زیر خروجی تشخیص متن روی گوشی از یک دفتر فروش دست‌نویس فارسی بوتیک پوشاک است. \
+    خطوط فروش را تشخیص بده و برای هر خط یک مورد در JSON بده. \
+    غلط‌های احتمالی OCR را با توجه به زمینه (نام اجناس پوشاک زنانه، اعداد و ارقام) اصلاح کن. \
     فقط و فقط یک JSON معتبر بده بدون هیچ توضیح اضافه با این ساختار: \
     {"items":[{"name":"نام جنس","quantity":تعداد,"amount":مبلغ کل خط به تومان,"confidence":"high یا low"}]} \
-    اعداد ممکن است با رقم فارسی نوشته شده باشند؛ آن‌ها را به عدد صحیح لاتین تبدیل کن. \
+    اعداد فارسی را به عدد لاتین تبدیل کن. \
     اگر مقداری ناخوانا یا نامطمئن بود، بهترین حدس را بزن و confidence را "low" بگذار. \
-    اگر مقدار مبلغ در دفتر نوشته نشده، آن را ۰ بگذار و confidence را "low" بگذار.
+    اگر مبلغی در متن نبود، ۰ بگذار و confidence را "low" بگذار.
     """
 
     private struct ItemDTO: Codable {
@@ -55,12 +56,14 @@ enum NotebookScanner {
         let items: [ItemDTO]
     }
 
-    static func analyze(image: UIImage) async throws -> [ScannedItem] {
-        guard let jpeg = ImageStore.jpegData(from: image) else {
-            throw ScanError.encoding
-        }
-        let base64 = jpeg.base64EncodedString()
-        let content = try await AIClient.analyzeImage(base64JPEG: base64, prompt: prompt)
+    /// مرحله ۱: خواندن متن روی خود گوشی — سریع و بدون اینترنت
+    static func recognizeTextOnDevice(image: UIImage) async throws -> String {
+        try await DeviceOCR.recognizeText(in: image)
+    }
+
+    /// مرحله ۲: اصلاح و ساختاردهی متن با هوش مصنوعی (درخواست متنی سبک)
+    static func analyzeText(_ ocrText: String) async throws -> [ScannedItem] {
+        let content = try await AIClient.analyzeText(systemPrompt: prompt, userText: ocrText)
         let payload = try JSONDecoder().decode(PayloadDTO.self, from: Data(content.utf8))
         return payload.items.map { dto in
             ScannedItem(
@@ -70,5 +73,11 @@ enum NotebookScanner {
                 confidence: dto.confidence ?? "high"
             )
         }
+    }
+
+    /// جریان کامل: OCR روی گوشی + اصلاح با هوش مصنوعی
+    static func analyze(image: UIImage) async throws -> [ScannedItem] {
+        let text = try await recognizeTextOnDevice(image: image)
+        return try await analyzeText(text)
     }
 }

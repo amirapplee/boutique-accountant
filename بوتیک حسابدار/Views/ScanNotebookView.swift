@@ -62,6 +62,8 @@ struct ScanNotebookView: View {
     @State private var showFullImage = false
     @State private var editingPayload: EditItemPayload?
     @State private var successMessage: String?
+    @State private var ocrRawText = ""
+    @State private var ocrFailed = false
 
     struct EditItemPayload: Identifiable {
         let id = UUID()
@@ -166,10 +168,10 @@ struct ScanNotebookView: View {
             ProgressView()
                 .scaleEffect(1.4)
                 .tint(Color.rose)
-            Text("در حال خواندن دفتر فروش...")
+            Text("خواندن متن روی گوشی و اصلاح با هوش مصنوعی...")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Color.textDark)
-            Text("هوش مصنوعی دست‌خط را تشخیص می‌دهد")
+            Text("متن عکس روی خود گوشی استخراج می‌شود؛ سریع‌تر و سبک‌تر")
                 .font(.system(size: 12))
                 .foregroundStyle(Color.grayText)
         }
@@ -191,6 +193,11 @@ struct ScanNotebookView: View {
                 if let errorMessage, items.isEmpty {
                     errorCard
                 } else {
+                    if ocrFailed {
+                        OcrTextCard(text: $ocrRawText) {
+                            retryFromText()
+                        }
+                    }
                     reviewCard
                     if !confirmedItems.isEmpty {
                         summaryCard
@@ -485,15 +492,36 @@ struct ScanNotebookView: View {
             return
         }
         do {
-            items = try await NotebookScanner.analyze(image: img)
+            // مرحله ۱: متن روی خود گوشی — سریع و بدون اینترنت
+            ocrRawText = try await NotebookScanner.recognizeTextOnDevice(image: img)
+            // مرحله ۲: اصلاح غلط‌ها و ساختاردهی با هوش مصنوعی (درخواست متنی سبک)
+            items = try await NotebookScanner.analyzeText(ocrRawText)
             errorMessage = nil
+            ocrFailed = false
             step = .review
         } catch {
             items = []
+            ocrFailed = true
             if case ScanError.missingKey = error {
-                errorMessage = "هیچ سرویس هوش مصنوعی تنظیم نشده است. از تنظیمات یک سرویس و کلیدش را اضافه کنید یا از ورود دستی استفاده کنید."
+                errorMessage = "متن روی گوشی خوانده شد؛ برای تبدیل خودکار از تنظیمات سرویس هوش مصنوعی را وصل کنید، متن را ویرایش و دوباره تحلیل کنید یا دستی ثبت کنید."
             } else {
-                errorMessage = "خواندن دفتر ناموفق بود. دوباره تلاش کنید یا از ورود دستی استفاده کنید."
+                errorMessage = "تبدیل متن ناموفق بود. متن را ویرایش و دوباره تلاش کنید یا دستی ثبت کنید."
+            }
+            step = .review
+        }
+    }
+
+    private func retryFromText() {
+        let text = ocrRawText
+        step = .analyzing
+        Task {
+            do {
+                items = try await NotebookScanner.analyzeText(text)
+                ocrFailed = false
+                errorMessage = nil
+            } catch {
+                ocrFailed = true
+                errorMessage = "تحلیل متن ناموفق بود؛ متن را ویرایش و دوباره تلاش کنید یا دستی ثبت کنید."
             }
             step = .review
         }
@@ -502,6 +530,8 @@ struct ScanNotebookView: View {
     private func retake() {
         image = nil
         items = []
+        ocrRawText = ""
+        ocrFailed = false
         errorMessage = nil
         successMessage = nil
         step = .camera

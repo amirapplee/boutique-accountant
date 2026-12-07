@@ -31,6 +31,8 @@ struct ScanInvoiceView: View {
     @State private var errorMessage: String?
     @State private var showCamera = false
     @State private var successMessage: String?
+    @State private var ocrRawText = ""
+    @State private var ocrFailed = false
 
     private var cameraAvailable: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera)
@@ -126,10 +128,10 @@ struct ScanInvoiceView: View {
             ProgressView()
                 .scaleEffect(1.4)
                 .tint(Color.rose)
-            Text("در حال خواندن فاکتور...")
+            Text("خواندن فاکتور روی گوشی و اصلاح با هوش مصنوعی...")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Color.textDark)
-            Text("هوش مصنوعی ردیف‌های فاکتور را تشخیص می‌دهد")
+            Text("متن عکس روی خود گوشی استخراج می‌شود؛ سریع‌تر و سبک‌تر")
                 .font(.system(size: 12))
                 .foregroundStyle(Color.grayText)
         }
@@ -159,6 +161,11 @@ struct ScanInvoiceView: View {
                 if let errorMessage, items.isEmpty {
                     errorCard
                 } else {
+                    if ocrFailed {
+                        OcrTextCard(text: $ocrRawText) {
+                            retryFromText()
+                        }
+                    }
                     itemsCard
                     summaryCard
                     bottomButtons
@@ -397,19 +404,44 @@ struct ScanInvoiceView: View {
             return
         }
         do {
-            let result = try await analyzeInvoice(image: img)
+            // مرحله ۱: متن روی خود گوشی — سریع و بدون اینترنت
+            ocrRawText = try await DeviceOCR.recognizeText(in: img)
+            // مرحله ۲: اصلاح غلط‌ها و ساختاردهی با هوش مصنوعی (درخواست متنی سبک)
+            let result = try await analyzeInvoiceText(ocrRawText)
             items = result.items
             if result.total > 0 {
                 invoiceTotalText = Fmt.money(result.total)
             }
             errorMessage = nil
+            ocrFailed = false
             step = .review
         } catch {
             items = []
+            ocrFailed = true
             if case ScanError.missingKey = error {
-                errorMessage = "هیچ سرویس هوش مصنوعی تنظیم نشده است. از تنظیمات یک سرویس و کلیدش را اضافه کنید یا از ورود دستی استفاده کنید."
+                errorMessage = "متن فاکتور روی گوشی خوانده شد؛ برای تبدیل خودکار از تنظیمات سرویس هوش مصنوعی را وصل کنید، متن را ویرایش و دوباره تحلیل کنید یا دستی ردیف اضافه کنید."
             } else {
-                errorMessage = "خواندن فاکتور ناموفق بود. دوباره تلاش کنید یا از ورود دستی استفاده کنید."
+                errorMessage = "تبدیل متن ناموفق بود. متن را ویرایش و دوباره تلاش کنید یا دستی ردیف اضافه کنید."
+            }
+            step = .review
+        }
+    }
+
+    private func retryFromText() {
+        let text = ocrRawText
+        step = .analyzing
+        Task {
+            do {
+                let result = try await analyzeInvoiceText(text)
+                items = result.items
+                if result.total > 0 {
+                    invoiceTotalText = Fmt.money(result.total)
+                }
+                ocrFailed = false
+                errorMessage = nil
+            } catch {
+                ocrFailed = true
+                errorMessage = "تحلیل متن ناموفق بود؛ متن را ویرایش و دوباره تلاش کنید یا دستی ردیف اضافه کنید."
             }
             step = .review
         }
@@ -419,6 +451,8 @@ struct ScanInvoiceView: View {
         image = nil
         items = []
         invoiceTotalText = ""
+        ocrRawText = ""
+        ocrFailed = false
         errorMessage = nil
         successMessage = nil
         step = .camera
@@ -500,23 +534,19 @@ private struct InvoicePayloadDTO: Codable {
     let total: Double
 }
 
-private func analyzeInvoice(image: UIImage) async throws -> (items: [ScannedInvoiceItem], total: Double) {
-    guard let jpeg = ImageStore.jpegData(from: image) else {
-        throw ScanError.encoding
-    }
-    let base64 = jpeg.base64EncodedString()
-
+private func analyzeInvoiceText(_ ocrText: String) async throws -> (items: [ScannedInvoiceItem], total: Double) {
     let prompt = """
-    این عکس یک فاکتور خرید از تأمین‌کننده برای بوتیک پوشاک زنانه است. \
-    ردیف‌های فاکتور را بخوان و برای هر ردیف: نام جنس، کد مدل (در صورت وجود)، تعداد و قیمت واحد هر عدد (در صورت وجود) را استخراج کن. \
+    متن زیر خروجی تشخیص متن روی گوشی از یک فاکتور خرید تأمین‌کننده برای بوتیک پوشاک زنانه است. \
+    ردیف‌های فاکتور را تشخیص بده و برای هر ردیف: نام جنس، کد مدل (در صورت وجود)، تعداد و قیمت واحد هر عدد (در صورت وجود) را استخراج کن. \
     جمع کل فاکتور را هم استخراج کن. \
+    غلط‌های احتمالی OCR را با توجه به زمینه (نام اجناس پوشاک زنانه، اعداد) اصلاح کن. \
     فقط و فقط یک JSON معتبر بده بدون توضیح اضافه با این ساختار: \
     {"items":[{"name":"نام جنس","code":"کد مدل یا رشته خالی","quantity":تعداد,"unitPrice":قیمت واحد به تومان}],"total":جمع کل فاکتور به تومان} \
     اعداد ممکن است با رقم فارسی باشند؛ به عدد لاتین تبدیل کن. \
     اگر مقداری ناخوانا بود بهترین حدس را بزن.
     """
 
-    let content = try await AIClient.analyzeImage(base64JPEG: base64, prompt: prompt)
+    let content = try await AIClient.analyzeText(systemPrompt: prompt, userText: ocrText)
     let payload = try JSONDecoder().decode(InvoicePayloadDTO.self, from: Data(content.utf8))
     let items = payload.items.map { dto in
         ScannedInvoiceItem(name: dto.name,

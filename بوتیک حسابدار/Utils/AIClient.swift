@@ -133,6 +133,73 @@ enum AIClient {
         }
     }
 
+    /// تحلیل متنی سبک و سریع (برای اصلاح خروجی OCR روی دستگاه)
+    static func analyzeText(systemPrompt: String, userText: String) async throws -> String {
+        guard let provider = AIProviderStore.active, !provider.apiKey.isEmpty else {
+            throw ScanError.missingKey
+        }
+        let combined = systemPrompt + "\n\n--- متن OCR ---\n" + userText
+        switch provider.kind {
+        case .openai, .custom:
+            let url = try makeURL(base: provider.baseURL.isEmpty ? provider.kind.defaultBaseURL : provider.baseURL,
+                                  path: "/chat/completions")
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 60
+            request.setValue("Bearer \(provider.apiKey)", forHTTPHeaderField: "Authorization")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: [
+                "model": provider.model,
+                "response_format": ["type": "json_object"],
+                "max_tokens": 1500,
+                "messages": [["role": "user", "content": combined]],
+            ])
+            let (data, response) = try await URLSession.shared.data(for: request)
+            try throwIfBad(response)
+            let chat = try JSONDecoder().decode(ChatEnvelope.self, from: data)
+            guard let content = chat.choices.first?.message.content else {
+                throw ScanError.badResponse
+            }
+            return content
+        case .gemini:
+            let url = try makeURL(base: provider.baseURL.isEmpty ? provider.kind.defaultBaseURL : provider.baseURL,
+                                  path: "/models/\(provider.model):generateContent?key=\(provider.apiKey)")
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 60
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: [
+                "contents": [["parts": [["text": combined]]]],
+                "generationConfig": ["response_mime_type": "application/json"],
+            ])
+            let (data, response) = try await URLSession.shared.data(for: request)
+            try throwIfBad(response)
+            let decoded = try JSONDecoder().decode(GeminiEnvelope.self, from: data)
+            let text = decoded.candidates.first?.content.parts.compactMap { $0.text }.joined()
+            guard let text, !text.isEmpty else { throw ScanError.badResponse }
+            return text
+        case .anthropic:
+            let url = try makeURL(base: provider.baseURL.isEmpty ? provider.kind.defaultBaseURL : provider.baseURL,
+                                  path: "/v1/messages")
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 60
+            request.setValue(provider.apiKey, forHTTPHeaderField: "x-api-key")
+            request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: [
+                "model": provider.model,
+                "max_tokens": 1500,
+                "messages": [["role": "user", "content": combined]],
+            ])
+            let (data, response) = try await URLSession.shared.data(for: request)
+            try throwIfBad(response)
+            let decoded = try JSONDecoder().decode(AnthropicEnvelope.self, from: data)
+            guard let text = decoded.content.first?.text else { throw ScanError.badResponse }
+            return text
+        }
+    }
+
     /// تست اتصال: پیام کوتاه به سرویس می‌فرستد و پیام نتیجه برمی‌گرداند
     static func testConnection(_ provider: AIProvider) async throws -> String {
         if provider.apiKey.isEmpty {
