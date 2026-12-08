@@ -155,7 +155,7 @@ enum AIClient {
                 "messages": [["role": "user", "content": combined]],
             ])
             let (data, response) = try await URLSession.shared.data(for: request)
-            try throwIfBad(response)
+            try throwIfBad(response, data: data)
             let chat = try JSONDecoder().decode(ChatEnvelope.self, from: data)
             guard let content = chat.choices.first?.message.content else {
                 throw ScanError.badResponse
@@ -173,7 +173,7 @@ enum AIClient {
                 "generationConfig": ["response_mime_type": "application/json"],
             ])
             let (data, response) = try await URLSession.shared.data(for: request)
-            try throwIfBad(response)
+            try throwIfBad(response, data: data)
             let decoded = try JSONDecoder().decode(GeminiEnvelope.self, from: data)
             let text = decoded.candidates.first?.content.parts.compactMap { $0.text }.joined()
             guard let text, !text.isEmpty else { throw ScanError.badResponse }
@@ -193,7 +193,7 @@ enum AIClient {
                 "messages": [["role": "user", "content": combined]],
             ])
             let (data, response) = try await URLSession.shared.data(for: request)
-            try throwIfBad(response)
+            try throwIfBad(response, data: data)
             let decoded = try JSONDecoder().decode(AnthropicEnvelope.self, from: data)
             guard let text = decoded.content.first?.text else { throw ScanError.badResponse }
             return text
@@ -219,8 +219,8 @@ enum AIClient {
                 "messages": [["role": "user", "content": "ping"]],
                 "max_tokens": 5,
             ])
-            let (_, response) = try await URLSession.shared.data(for: request)
-            try throwIfBad(response)
+            let (data, response) = try await URLSession.shared.data(for: request)
+            try throwIfBad(response, data: data)
             return "اتصال برقرار است"
         case .gemini:
             let url = try makeURL(base: provider.baseURL.isEmpty ? provider.kind.defaultBaseURL : provider.baseURL,
@@ -229,7 +229,7 @@ enum AIClient {
             request.httpMethod = "GET"
             request.timeoutInterval = 30
             let (data, response) = try await URLSession.shared.data(for: request)
-            try throwIfBad(response)
+            try throwIfBad(response, data: data)
             let count = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
                 .flatMap { $0["models"] as? [[String: Any]] }?.count ?? 0
             return "اتصال برقرار است (\(Fmt.fa(String(count))) مدل در دسترس)"
@@ -247,8 +247,8 @@ enum AIClient {
                 "max_tokens": 8,
                 "messages": [["role": "user", "content": "ping"]],
             ])
-            let (_, response) = try await URLSession.shared.data(for: request)
-            try throwIfBad(response)
+            let (data, response) = try await URLSession.shared.data(for: request)
+            try throwIfBad(response, data: data)
             return "اتصال برقرار است"
         }
     }
@@ -276,7 +276,7 @@ enum AIClient {
             ]],
         ])
         let (data, response) = try await URLSession.shared.data(for: request)
-        try throwIfBad(response)
+        try throwIfBad(response, data: data)
         let chat = try JSONDecoder().decode(ChatEnvelope.self, from: data)
         guard let content = chat.choices.first?.message.content else {
             throw ScanError.badResponse
@@ -301,7 +301,7 @@ enum AIClient {
             "generationConfig": ["response_mime_type": "application/json"],
         ])
         let (data, response) = try await URLSession.shared.data(for: request)
-        try throwIfBad(response)
+        try throwIfBad(response, data: data)
         let decoded = try JSONDecoder().decode(GeminiEnvelope.self, from: data)
         let text = decoded.candidates.first?.content.parts.compactMap { $0.text }.joined()
         guard let text, !text.isEmpty else {
@@ -331,7 +331,7 @@ enum AIClient {
             ]],
         ])
         let (data, response) = try await URLSession.shared.data(for: request)
-        try throwIfBad(response)
+        try throwIfBad(response, data: data)
         let decoded = try JSONDecoder().decode(AnthropicEnvelope.self, from: data)
         guard let text = decoded.content.first?.text else {
             throw ScanError.badResponse
@@ -352,9 +352,10 @@ enum AIClient {
         return url
     }
 
-    private static func throwIfBad(_ response: URLResponse) throws {
+    private static func throwIfBad(_ response: URLResponse, data: Data) throws {
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            throw ScanError.service("خطای سرویس (\(http.statusCode))")
+            let detail = String(data: data, encoding: .utf8) ?? ""
+            throw ScanError.service("خطای سرویس (\(http.statusCode)): \(detail.prefix(220))")
         }
     }
 

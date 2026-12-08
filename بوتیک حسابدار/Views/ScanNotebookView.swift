@@ -64,6 +64,7 @@ struct ScanNotebookView: View {
     @State private var successMessage: String?
     @State private var ocrRawText = ""
     @State private var ocrFailed = false
+    @State private var stepLog: [ScanStepLogEntry] = []
 
     struct EditItemPayload: Identifiable {
         let id = UUID()
@@ -203,6 +204,10 @@ struct ScanNotebookView: View {
                         summaryCard
                     }
                     bottomButtons
+                }
+
+                if !stepLog.isEmpty && (errorMessage != nil || ocrFailed) {
+                    ScanStepLogCard(entries: stepLog)
                 }
 
                 if let successMessage {
@@ -491,24 +496,55 @@ struct ScanNotebookView: View {
             step = .camera
             return
         }
+        stepLog = []
+        errorMessage = nil
         do {
             // مرحله ۱: متن روی خود گوشی — سریع و بدون اینترنت
             ocrRawText = try await NotebookScanner.recognizeTextOnDevice(image: img)
+            stepLog.append(ScanStepLogEntry(title: "تشخیص متن روی گوشی (OCR)",
+                                            ok: true,
+                                            detail: "\(Fmt.fa(String(ocrRawText.count))) کاراکتر خوانده شد"))
+        } catch {
+            stepLog.append(ScanStepLogEntry(title: "تشخیص متن روی گوشی (OCR)",
+                                            ok: false,
+                                            detail: error.localizedDescription))
+            ocrFailed = true
+            errorMessage = "خواندن متن روی گوشی ناموفق بود. دوباره تلاش کنید یا دستی ثبت کنید."
+            step = .review
+            return
+        }
+
+        let providerName = AIProviderStore.active.map { "\($0.displayName) (\($0.model))" } ?? "سرویس تنظیم‌نشده"
+        do {
             // مرحله ۲: اصلاح غلط‌ها و ساختاردهی با هوش مصنوعی (درخواست متنی سبک)
             items = try await NotebookScanner.analyzeText(ocrRawText)
+            stepLog.append(ScanStepLogEntry(title: "اصلاح و ساختاردهی با هوش مصنوعی",
+                                            ok: true,
+                                            detail: providerName))
             errorMessage = nil
             ocrFailed = false
-            step = .review
         } catch {
-            items = []
+            stepLog.append(ScanStepLogEntry(title: "اصلاح و ساختاردهی با هوش مصنوعی",
+                                            ok: false,
+                                            detail: "\(providerName) — \(errorDetail(error))"))
             ocrFailed = true
             if case ScanError.missingKey = error {
                 errorMessage = "متن روی گوشی خوانده شد؛ برای تبدیل خودکار از تنظیمات سرویس هوش مصنوعی را وصل کنید، متن را ویرایش و دوباره تحلیل کنید یا دستی ثبت کنید."
             } else {
-                errorMessage = "تبدیل متن ناموفق بود. متن را ویرایش و دوباره تلاش کنید یا دستی ثبت کنید."
+                errorMessage = "تبدیل متن ناموفق بود. دلیل دقیق در گزارش مراحل آمده است. متن را ویرایش و دوباره تلاش کنید یا دستی ثبت کنید."
             }
-            step = .review
         }
+        step = .review
+    }
+
+    private func errorDetail(_ error: Error) -> String {
+        if let scanError = error as? ScanError {
+            return scanError.errorDescription ?? "نامشخص"
+        }
+        if error is DecodingError {
+            return "پاسخ سرویس JSON معتبر نداشت و قابل تبدیل به ردیف‌ها نبود"
+        }
+        return error.localizedDescription
     }
 
     private func retryFromText() {
@@ -519,8 +555,10 @@ struct ScanNotebookView: View {
                 items = try await NotebookScanner.analyzeText(text)
                 ocrFailed = false
                 errorMessage = nil
+                stepLog.append(ScanStepLogEntry(title: "ارسال مجدد متن به هوش مصنوعی", ok: true, detail: nil))
             } catch {
                 ocrFailed = true
+                stepLog.append(ScanStepLogEntry(title: "ارسال مجدد متن به هوش مصنوعی", ok: false, detail: errorDetail(error)))
                 errorMessage = "تحلیل متن ناموفق بود؛ متن را ویرایش و دوباره تلاش کنید یا دستی ثبت کنید."
             }
             step = .review
@@ -532,6 +570,7 @@ struct ScanNotebookView: View {
         items = []
         ocrRawText = ""
         ocrFailed = false
+        stepLog = []
         errorMessage = nil
         successMessage = nil
         step = .camera
