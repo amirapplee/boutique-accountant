@@ -198,6 +198,16 @@ struct ScanNotebookView: View {
                         OcrTextCard(text: $ocrRawText) {
                             retryFromText()
                         }
+                        Button {
+                            analyzeAgain()
+                        } label: {
+                            Label("تلاش مجدد با همان عکس", systemImage: "arrow.counterclockwise")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(Color.rose)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .background(Capsule().fill(Color.rose.opacity(0.12)))
+                        }
                     }
                     reviewCard
                     if !confirmedItems.isEmpty {
@@ -306,6 +316,16 @@ struct ScanNotebookView: View {
                 .multilineTextAlignment(.center)
             HStack(spacing: 10) {
                 Button {
+                    analyzeAgain()
+                } label: {
+                    Text("تلاش مجدد با همان عکس")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color.rose)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(Color.rose.opacity(0.12)))
+                }
+                Button {
                     retake()
                 } label: {
                     Text("عکس مجدد")
@@ -324,7 +344,7 @@ struct ScanNotebookView: View {
                     Text("ورود دستی")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.rose)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 12)
                         .padding(.vertical, 10)
                         .background(Capsule().fill(Color.rose.opacity(0.12)))
                 }
@@ -545,6 +565,15 @@ struct ScanNotebookView: View {
             return "پاسخ سرویس JSON معتبر نداشت و قابل تبدیل به ردیف‌ها نبود"
         }
         return error.localizedDescription
+    }
+
+    private func analyzeAgain() {
+        guard image != nil else {
+            retake()
+            return
+        }
+        step = .analyzing
+        Task { await analyze() }
     }
 
     private func retryFromText() {

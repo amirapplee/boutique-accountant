@@ -528,6 +528,9 @@ struct AIProviderEditorSheet: View {
     @State private var testResult: String?
     @State private var testFailed = false
     @State private var errorMessage: String?
+    @State private var fetchedModels: [String] = []
+    @State private var fetchingModels = false
+    @State private var modelsError: String?
 
     init(provider: AIProvider, isNew: Bool, onSave: @escaping (AIProvider) -> Void, onDelete: @escaping (UUID) -> Void) {
         self.provider = provider
@@ -552,6 +555,8 @@ struct AIProviderEditorSheet: View {
                                     kind = k
                                     model = k.defaultModel
                                     baseURL = k.defaultBaseURL
+                                    fetchedModels = []
+                                    modelsError = nil
                                 } label: {
                                     HStack {
                                         Text(k.displayName)
@@ -583,10 +588,64 @@ struct AIProviderEditorSheet: View {
                                 .textInputAutocapitalization(.never)
                         }
                         field("مدل") {
-                            TextField(kind.defaultModel.isEmpty ? "مثلاً: gpt-4o" : kind.defaultModel, text: $model)
-                                .font(.system(size: 13))
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
+                            HStack(spacing: 8) {
+                                TextField(kind.defaultModel.isEmpty ? "مثلاً: gpt-4o" : kind.defaultModel, text: $model)
+                                    .font(.system(size: 13))
+                                    .autocorrectionDisabled()
+                                    .textInputAutocapitalization(.never)
+                                if kind != .anthropic {
+                                    Button {
+                                        fetchModels()
+                                    } label: {
+                                        if fetchingModels {
+                                            ProgressView().scaleEffect(0.6).tint(Color.rose)
+                                        } else {
+                                            Text("لیست مدل‌ها")
+                                                .font(.system(size: 10.5, weight: .bold))
+                                                .foregroundStyle(Color.rose)
+                                        }
+                                    }
+                                    .disabled(apiKey.isEmpty || fetchingModels)
+                                }
+                            }
+                        }
+                        if let modelsError {
+                            Text(modelsError)
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(Color.expenseRed)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        if !fetchedModels.isEmpty {
+                            VStack(spacing: 4) {
+                                Text("مدل‌های در دسترس — برای انتخاب لمس کنید")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(Color.grayText)
+                                ForEach(fetchedModels.prefix(30), id: \.self) { m in
+                                    Button {
+                                        model = m
+                                    } label: {
+                                        HStack {
+                                            Text(m)
+                                                .font(.system(size: 11.5))
+                                                .foregroundStyle(model == m ? Color.rose : Color.textDark)
+                                            Spacer()
+                                            if model == m {
+                                                Image(systemName: "checkmark")
+                                                    .font(.system(size: 10, weight: .bold))
+                                                    .foregroundStyle(Color.rose)
+                                            }
+                                        }
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                                .fill(model == m ? Color.rose.opacity(0.12) : Color.creamBackground)
+                                        )
+                                    }
+                                }
+                            }
+                            .padding(8)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white))
                         }
                         if kind == .custom {
                             field("آدرس پایه (Base URL)") {
@@ -698,6 +757,21 @@ struct AIProviderEditorSheet: View {
         p.model = model.trimmingCharacters(in: .whitespacesAndNewlines)
         p.baseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         return p
+    }
+
+    private func fetchModels() {
+        fetchingModels = true
+        modelsError = nil
+        fetchedModels = []
+        let p = draftProvider()
+        Task {
+            do {
+                fetchedModels = try await AIClient.listModels(p)
+            } catch {
+                modelsError = (error as? ScanError)?.errorDescription ?? error.localizedDescription
+            }
+            fetchingModels = false
+        }
     }
 
     private func testNow() {

@@ -23,6 +23,7 @@ struct QuickSaleCard: View {
     @State private var successMessage: String?
 
     @State private var showScan = false
+    @State private var showCart = false
 
     private var searchResults: [Product] {
         let q = searchText.trimmingCharacters(in: .whitespaces)
@@ -80,6 +81,9 @@ struct QuickSaleCard: View {
         .sheet(isPresented: $showScan) {
             ScanNotebookView()
         }
+        .sheet(isPresented: $showCart) {
+            CartView()
+        }
     }
 
     // MARK: سربرگ
@@ -95,6 +99,18 @@ struct QuickSaleCard: View {
                     .foregroundStyle(Color.grayText)
             }
             Spacer()
+            Button {
+                showCart = true
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(Color.cardBlush)
+                        .frame(width: 38, height: 38)
+                    Image(systemName: "cart.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color.roseDark)
+                }
+            }
             Button {
                 showScan = true
             } label: {

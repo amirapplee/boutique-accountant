@@ -28,7 +28,7 @@ enum AIProviderKind: String, Codable, CaseIterable, Identifiable {
     var defaultModel: String {
         switch self {
         case .openai: return "gpt-4o"
-        case .gemini: return "gemini-2.0-flash"
+        case .gemini: return "gemini-3.8-flash"
         case .anthropic: return "claude-sonnet-4-20250514"
         case .custom: return ""
         }
@@ -200,6 +200,55 @@ enum AIClient {
         }
     }
 
+    /// فهرست مدل‌های در دسترس سرویس (OpenAI، سازگار با OpenAI و Gemini)
+    static func listModels(_ provider: AIProvider) async throws -> [String] {
+        if provider.apiKey.isEmpty {
+            throw ScanError.missingKey
+        }
+        switch provider.kind {
+        case .anthropic:
+            throw ScanError.service("این سرویس فهرست مدل‌ها ندارد؛ نام مدل را دستی وارد کنید")
+        case .openai, .custom:
+            let url = try makeURL(base: provider.baseURL.isEmpty ? provider.kind.defaultBaseURL : provider.baseURL,
+                                  path: "/models")
+            var request = URLRequest(url: url)
+            request.httpMethod = "GET"
+            request.timeoutInterval = 30
+            request.setValue("Bearer \(provider.apiKey)", forHTTPHeaderField: "Authorization")
+            let (data, response) = try await URLSession.shared.data(for: request)
+            try throwIfBad(response, data: data)
+            guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let list = obj["data"] as? [[String: Any]] else {
+                throw ScanError.badResponse
+            }
+            let ids = list.compactMap { $0["id"] as? String }.sorted()
+            guard !ids.isEmpty else { throw ScanError.badResponse }
+            return ids
+        case .gemini:
+            let url = try makeURL(base: provider.baseURL.isEmpty ? provider.kind.defaultBaseURL : provider.baseURL,
+                                  path: "/models?key=\(provider.apiKey)")
+            var request = URLRequest(url: url)
+            request.httpMethod = "GET"
+            request.timeoutInterval = 30
+            let (data, response) = try await URLSession.shared.data(for: request)
+            try throwIfBad(response, data: data)
+            guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let list = obj["models"] as? [[String: Any]] else {
+                throw ScanError.badResponse
+            }
+            let names = list.compactMap { entry -> String? in
+                guard let name = entry["name"] as? String else { return nil }
+                let methods = entry["supportedGenerationMethods"] as? [String] ?? []
+                if !methods.isEmpty && !methods.contains("generateContent") {
+                    return nil
+                }
+                return name.hasPrefix("models/") ? String(name.dropFirst("models/".count)) : name
+            }.sorted()
+            guard !names.isEmpty else { throw ScanError.badResponse }
+            return names
+        }
+    }
+
     /// تست اتصال: پیام کوتاه به سرویس می‌فرستد و پیام نتیجه برمی‌گرداند
     static func testConnection(_ provider: AIProvider) async throws -> String {
         if provider.apiKey.isEmpty {
@@ -355,7 +404,11 @@ enum AIClient {
     private static func throwIfBad(_ response: URLResponse, data: Data) throws {
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             let detail = String(data: data, encoding: .utf8) ?? ""
-            throw ScanError.service("خطای سرویس (\(http.statusCode)): \(detail.prefix(220))")
+            let isHTML = detail.contains("<!DOCTYPE") || detail.contains("<html")
+            let shown = isHTML
+                ? "سرور به‌جای پاسخ، صفحه HTML برگرداند (خطای سرور واسط یا قطعی موقت — کمی بعد دوباره تلاش کنید)"
+                : String(detail.prefix(220))
+            throw ScanError.service("خطای سرویس (\(http.statusCode)): \(shown)")
         }
     }
 
